@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=PC Doctor Pro
+Comment=PC health, diagnostics and guided repair
+Exec=./PCDoctorPro
+Icon=logo
+Terminal=false
+Categories=System;Utility;

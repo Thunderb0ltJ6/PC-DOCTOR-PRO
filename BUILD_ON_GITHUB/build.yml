@@ -1,0 +1,92 @@
+name: Build apps (Windows, macOS, Linux)
+
+on:
+  workflow_dispatch:        # run manually: Actions tab > Build apps > Run workflow
+  push:
+    tags: ["v*"]            # or push a tag such as v1.0.0 to also create a Release
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller pillow
+      - name: Create logo and icons
+        run: python tools/make_logo.py
+      - name: Run tests (informational - the apps are built even if a test fails)
+        continue-on-error: true
+        run: python -m unittest discover -s tests
+
+      # ---------------- Windows: PCDoctorPro.exe + installer ----------------
+      - name: Build Windows exe
+        if: runner.os == 'Windows'
+        run: pyinstaller --noconfirm --clean --onefile --windowed --name PCDoctorPro --icon assets/pcdoctor.ico --add-data "assets;assets" main.py
+      - name: Build Windows installer
+        if: runner.os == 'Windows'
+        run: |
+          choco install innosetup -y --no-progress
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer.iss
+      - name: Upload Windows files
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: PCDoctorPro-Windows
+          path: |
+            dist/PCDoctorPro.exe
+            installer/PCDoctorPro-Setup-2.1.0.exe
+
+      # ---------------- macOS: PCDoctorPro.app (zipped) ----------------
+      - name: Build macOS app
+        if: runner.os == 'macOS'
+        run: |
+          pyinstaller --noconfirm --clean --windowed --name PCDoctorPro --icon assets/logo.png --add-data "assets:assets" --osx-bundle-identifier com.pcdoctorpro.app main.py
+          cd dist && ditto -c -k --sequesterRsrc --keepParent PCDoctorPro.app ../PCDoctorPro-macOS.zip
+      - name: Upload macOS file
+        if: runner.os == 'macOS'
+        uses: actions/upload-artifact@v4
+        with:
+          name: PCDoctorPro-macOS
+          path: PCDoctorPro-macOS.zip
+
+      # ---------------- Linux: single binary (tar.gz) ----------------
+      - name: Build Linux binary
+        if: runner.os == 'Linux'
+        run: |
+          pyinstaller --noconfirm --clean --onefile --name PCDoctorPro --add-data "assets:assets" main.py
+          mkdir -p pkg && cp dist/PCDoctorPro pkg/ && cp assets/logo.png packaging/pcdoctorpro.desktop pkg/
+          tar -czf PCDoctorPro-Linux.tar.gz -C pkg .
+      - name: Upload Linux file
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: PCDoctorPro-Linux
+          path: PCDoctorPro-Linux.tar.gz
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            PCDoctorPro.exe
+            PCDoctorPro-Setup-2.1.0.exe
+            PCDoctorPro-macOS.zip
+            PCDoctorPro-Linux.tar.gz

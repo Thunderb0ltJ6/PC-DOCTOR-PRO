@@ -1,0 +1,21 @@
+GET THE WINDOWS .EXE, MAC APP AND LINUX APP (about 10 minutes, no programming)
+
+1. Sign in at github.com and create a NEW repository (name: PCDoctorPro, Private is fine).
+2. Click "uploading an existing file". Unzip this project and drag EVERYTHING from inside the PCDoctorPro folder
+   into the page (include the "pcdoctor", "assets", "tests", "tools", "packaging" and "docs" folders).
+   Click "Commit changes".
+3. The hidden folder ".github" may not upload by drag-and-drop. To be sure, click:
+      Add file > Create new file
+   type the name exactly:   .github/workflows/build.yml
+   open BUILD_ON_GITHUB/build.yml from this project, copy ALL of it, paste it, click "Commit changes".
+4. Open the "Actions" tab > "Build apps (Windows, macOS, Linux)" > "Run workflow" > green button.
+   (If Actions asks to be enabled, click "I understand my workflows, go ahead and enable them".)
+5. Wait for all three jobs to turn green (~10 min). Click the finished run, scroll to "Artifacts" and download:
+      PCDoctorPro-Windows  ->  PCDoctorPro.exe  and  PCDoctorPro-Setup-2.1.0.exe (installer)
+      PCDoctorPro-macOS    ->  PCDoctorPro-macOS.zip   (Apple Silicon Macs)
+      PCDoctorPro-Linux    ->  PCDoctorPro-Linux.tar.gz
+
+OPENING THE APPS THE FIRST TIME (they are not code-signed)
+  Windows: "Windows protected your PC" -> More info -> Run anyway.
+  macOS  : unzip, right-click PCDoctorPro.app -> Open -> Open (or System Settings > Privacy & Security > Open Anyway).
+  Linux  : tar -xzf PCDoctorPro-Linux.tar.gz ; chmod +x PCDoctorPro ; ./PCDoctorPro
